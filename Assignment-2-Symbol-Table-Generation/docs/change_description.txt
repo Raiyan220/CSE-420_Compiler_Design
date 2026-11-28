@@ -1,0 +1,126 @@
+================================================================================
+CSE 420: COMPILER DESIGN - LAB 2 (SYMBOL TABLE GENERATION)
+UPDATE SUBMISSION REPORT
+================================================================================
+Student ID : 22201562
+Submission : Week 1 Progress Update
+Date       : November 2026
+
+--------------------------------------------------------------------------------
+1. OVERVIEW OF PROGRESS
+--------------------------------------------------------------------------------
+In this update, the foundational and core components of the hierarchical 
+(scoped) Symbol Table have been implemented and integrated with the syntax 
+analyzer (Bison/YACC parser) and lexical analyzer (Flex scanner).
+
+The following files have been modified from the original starter bundle:
+  - symbol_info.h
+  - scope_table.h
+  - symbol_table.h
+  - syntax_analyzer.y
+
+The following files were reviewed and kept aligned with the starter code:
+  - lex_analyzer.l (Token declarations and lexeme forwarding)
+  - script.sh (Build and execution automation)
+
+--------------------------------------------------------------------------------
+2. DETAILED FILE-BY-FILE CHANGE DESCRIPTION
+--------------------------------------------------------------------------------
+
+A. symbol_info.h
+-----------------
+* Purpose:
+  Extended the symbol_info class to store rich semantic information for variables,
+  arrays, and functions.
+* Changes Made:
+  1. Added private member variables:
+     - string symbol_kind   : Stores "variable", "array", or "function"
+     - string data_type     : Stores the type/return type ("int", "float", "void", "char")
+     - int array_size       : Stores the size of array symbols
+     - int param_count      : Stores number of function parameters
+     - string param_details : Formatted string of parameter types and names (e.g., "int a, float b")
+     - vector<string> param_types : List of parameter type names for argument type checking
+  2. Added getter and setter methods:
+     - get_symbol_kind() / set_symbol_kind()
+     - get_data_type() / set_data_type()
+     - get_array_size() / set_array_size()
+     - get_param_count() / set_param_count()
+     - get_param_details() / set_param_details()
+     - get_param_types() / add_param_type() / set_param_types()
+     - Added alias method getname() to ensure compatibility with parser actions.
+
+B. scope_table.h
+-----------------
+* Purpose:
+  Implemented the scope_table class representing an individual scope with a hash table.
+* Changes Made:
+  1. Hash Function:
+     - Implemented modular ASCII sum hash function:
+       hash = (sum of ASCII values of characters in name) % bucket_count
+       (Matches expected bucket placements: 'a' -> 7, 'b' -> 8, 'func' -> 8, 'main' -> 1)
+  2. Scope Hierarchy:
+     - Connected parent_scope pointer to maintain hierarchical tree/stack of scopes.
+     - Implemented get_parent_scope() and get_unique_id().
+  3. Operations:
+     - insert_in_scope(): Checks for duplicates within the current scope; if unique,
+       inserts the symbol into the corresponding bucket chain.
+     - lookup_in_scope(): Hashes the name and traverses the bucket chain for matching symbol.
+     - delete_from_scope(): Locates and erases a symbol from the bucket list.
+  4. Print Functionality:
+     - Implemented print_scope_table(ofstream& outlog) adhering strictly to specification:
+       Prints "ScopeTable # <id>", followed by non-empty buckets in order "<bucket> -->",
+       symbol names, and details for Variable, Array, or Function Definition.
+
+C. symbol_table.h
+------------------
+* Purpose:
+  Implemented the symbol_table manager class that maintains the stack of active scopes.
+* Changes Made:
+  1. Scope Lifecycle:
+     - enter_scope(): Increments current_scope_id, allocates a new scope_table pointing
+       to current_scope as parent, updates current_scope, and logs "New ScopeTable with ID <id> created".
+     - exit_scope(): Calls print_all_scopes(), logs "Scopetable with ID <id> removed",
+       steps current_scope to parent, and deallocates the removed scope.
+  2. Lookup & Insertion:
+     - insert(): Delegates insertion directly to current_scope.
+     - lookup(): Recursively/iteratively searches upwards from current_scope through parent
+       scopes until the symbol is found or the global scope is exhausted.
+  3. Formatted Scope Printing:
+     - print_all_scopes(ofstream& outlog): Prints all active scopes from innermost (current)
+       to outermost (global) bounded by "################################" blocks with
+       exact newline spacing.
+
+D. syntax_analyzer.y
+---------------------
+* Purpose:
+  Connected the grammar reduction rules to symbol table operations.
+* Changes Made:
+  1. Global State:
+     - Initialized symbol_table* sym_table with bucket size 10.
+     - Entered global scope (ID 1) in main() before yyparse().
+     - Added tracking structures for declared variables (decl_list) and parameters (param_list_data).
+  2. Grammar Rules & Actions:
+     - type_specifier: Records current type ("int", "float", "void", "char").
+     - declaration_list & variable_decl: Captures identifiers and array sizes, inserting each into current_scope.
+     - param_list: Collects function parameter types and names.
+     - func_definition: Added mid-rule action between RPAREN and compound_statement:
+       * Inserts the function symbol into the current (enclosing) scope.
+       * Calls sym_table->enter_scope() for the function body.
+       * Inserts parameter symbols into the new function scope.
+       * Sets is_function_body flag to avoid duplicate scope creation in compound_statement.
+     - compound_statement: Added mid-rule at LCURL to enter scope for non-function blocks
+       (for, while, if blocks), and exits scope at RCURL.
+     - Function Calls in factor: Added type checking against symbol table parameters, reporting
+       argument type mismatches where types differ.
+     - start -> program: Calls sym_table->print_all_scopes() to print the final global symbol table.
+  3. Output Management:
+     - Generated both my_log.txt and log.txt to ensure seamless execution with script.sh.
+
+--------------------------------------------------------------------------------
+3. VERIFICATION SUMMARY
+--------------------------------------------------------------------------------
+All modified files were compiled and verified against the provided sample inputs:
+  - Input 1 (InputOutput/input1.c) : Verified against log1.txt (Passed)
+  - Input 2 (InputOutput/input2.c) : Verified against log2.txt (Passed)
+  - Input 3 (InputOutput/input3.c) : Verified against log3.txt (Passed)
+================================================================================

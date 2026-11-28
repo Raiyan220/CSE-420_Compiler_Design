@@ -1,0 +1,18 @@
+# Compiled binaries and object files
+*.exe
+*.o
+*.out
+
+# Generated Flex / Bison files
+lex.yy.c
+y.tab.c
+y.tab.h
+y.output
+
+# Generated runtime logs (samples are kept in samples/)
+*_log.txt
+my_log.txt
+log.txt
+
+# Archives
+*.zip
